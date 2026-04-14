@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: applications
+    // Document ID: auto-generated or custom ID
+    // Fields:
+    //   - studentInfo: map (required)
+    //   - parentInfo: map (required)
+    //   - documents: list (optional)
+    //   - status: string (required, enum)
+    //   - createdAt: number (required)
+    //   - updatedAt: number (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "nguyenvuongthuan87@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidApplication(data) {
+      return data.studentInfo is map &&
+             data.studentInfo.fullName is string && data.studentInfo.fullName.size() < 100 &&
+             data.studentInfo.personalId is string && data.studentInfo.personalId.size() < 50 &&
+             data.parentInfo is map &&
+             data.status in ['Chờ duyệt', 'Đã duyệt', 'Từ chối', 'Cần bổ sung'] &&
+             data.createdAt is number &&
+             data.updatedAt is number;
+    }
+
+    match /applications/{applicationId} {
+      // Public can create applications (for parents)
+      // In a real app, we might want to require auth, but for simplicity we allow public create
+      // with strict validation.
+      allow create: if isValidApplication(request.resource.data);
+      
+      // Allow read if user knows the ID (for status lookup)
+      allow get: if true;
+      
+      // Only admins can list all or update status
+      allow list: if isAdmin();
+      allow update: if isAdmin() && isValidApplication(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

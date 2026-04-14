@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Information about the student enrolling in Grade 1",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Full name of the student" },
+        "birthDate": { "type": "string", "format": "date", "description": "Birth date of the student" },
+        "gender": { "type": "string", "enum": ["Nam", "Nữ"], "description": "Gender of the student" },
+        "birthPlace": { "type": "string", "description": "Place of birth" },
+        "ethnicity": { "type": "string", "description": "Ethnicity" },
+        "personalId": { "type": "string", "description": "Personal identification number" }
+      },
+      "required": ["fullName", "birthDate", "gender", "personalId"]
+    },
+    "Parent": {
+      "title": "Parent",
+      "description": "Contact information for parents",
+      "type": "object",
+      "properties": {
+        "fatherName": { "type": "string" },
+        "fatherPhone": { "type": "string" },
+        "motherName": { "type": "string" },
+        "motherPhone": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "required": ["address"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "Uploaded document information",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "url": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "EnrollmentApplication": {
+      "title": "Enrollment Application",
+      "description": "A complete enrollment application",
+      "type": "object",
+      "properties": {
+        "studentInfo": { "$ref": "Student" },
+        "parentInfo": { "$ref": "Parent" },
+        "documents": {
+          "type": "array",
+          "items": { "$ref": "Document" }
+        },
+        "status": { "type": "string", "enum": ["Chờ duyệt", "Đã duyệt", "Từ chối", "Cần bổ sung"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/applications/{applicationId}": {
+      "schema": "EnrollmentApplication",
+      "description": "Collection of enrollment applications"
+    }
+  }
+}
